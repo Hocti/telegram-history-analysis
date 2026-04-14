@@ -101,6 +101,7 @@ export function analyzeExport(data: TelegramExport): ProcessedData {
 		replyMatrix: replyMap,
 		monthlyReplyMatrix: monthlyReplyMap,
 		longSpeechByMonth,
+		longSpeeches: speeches,
 		firstMessageMonth,
 		allMonths,
 	};
