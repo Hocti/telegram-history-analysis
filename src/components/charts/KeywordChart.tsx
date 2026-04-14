@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import {
 	LineChart,
 	Line,
@@ -13,7 +13,7 @@ import type { TelegramMessage } from "../../types";
 import { extractText, getMonth } from "../../utils/parseMessages";
 import { type GroupBy, groupKey } from "../../utils/groupBy";
 
-const COLORS = [
+export const KEYWORD_COLORS = [
 	"#60a5fa",
 	"#34d399",
 	"#f87171",
@@ -26,25 +26,25 @@ const COLORS = [
 	"#e879f9",
 ];
 
-const MAX_TAGS = 10;
+export const MAX_KEYWORD_TAGS = 10;
+
+/** Comma = OR, plus = AND within a group. e.g. "cpu+gpu,bitcoin" → (cpu AND gpu) OR bitcoin */
+export function matchesTag(lowerText: string, tag: string): boolean {
+	return tag
+		.split(",")
+		.some((group) =>
+			group.split("+").every((term) => lowerText.includes(term.trim().toLowerCase())),
+		);
+}
 
 interface Props {
 	messages: TelegramMessage[];
 	selectedUsers: Set<string>;
-	filteredMonths: string[]; // ordered raw "YYYY-MM" strings after date filter
-	groupedMonths: string[]; // periods after groupBy aggregation
+	filteredMonths: string[];
+	groupedMonths: string[];
 	groupBy: GroupBy;
+	tags: string[];
 	expanded?: boolean;
-}
-
-/** Parse a tag expression and test a lowercased message text against it.
- *  Syntax: comma = OR, plus = AND within a group.
- *  e.g. "cpu+gpu,bitcoin" → (cpu AND gpu) OR bitcoin
- */
-function matchesTag(lowerText: string, tag: string): boolean {
-	return tag.split(",").some((group) =>
-		group.split("+").every((term) => lowerText.includes(term.trim().toLowerCase())),
-	);
 }
 
 interface TooltipPayloadItem {
@@ -107,159 +107,87 @@ export function KeywordChart({
 	filteredMonths,
 	groupedMonths,
 	groupBy,
+	tags,
 	expanded,
 }: Props) {
-	const [inputValue, setInputValue] = useState("");
-	const [tags, setTags] = useState<string[]>([]);
-
-	function addTag() {
-		const trimmed = inputValue.trim();
-		if (!trimmed || tags.includes(trimmed) || tags.length >= MAX_TAGS) return;
-		setTags((prev) => [...prev, trimmed]);
-		setInputValue("");
-	}
-
-	function removeTag(tag: string) {
-		setTags((prev) => prev.filter((t) => t !== tag));
-	}
-
-	function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-		if (e.key === "Enter") addTag();
-	}
-
 	const filteredMonthsSet = useMemo(() => new Set(filteredMonths), [filteredMonths]);
-
-	const eligibleMessages = useMemo(
-		() =>
-			messages.filter(
-				(m) =>
-					m.type === "message" &&
-					m.from_id &&
-					selectedUsers.has(m.from_id) &&
-					filteredMonthsSet.has(getMonth(m.date)),
-			),
-		[messages, selectedUsers, filteredMonthsSet],
-	);
 
 	const byPeriod = useMemo(() => {
 		const map = new Map<string, TelegramMessage[]>();
-		for (const m of eligibleMessages) {
+		for (const m of messages) {
+			if (m.type !== "message" || !m.from_id) continue;
+			if (!selectedUsers.has(m.from_id)) continue;
 			const month = getMonth(m.date);
+			if (!filteredMonthsSet.has(month)) continue;
 			const period = groupBy === "month" ? month : groupKey(month, groupBy);
 			if (!map.has(period)) map.set(period, []);
 			map.get(period)!.push(m);
 		}
 		return map;
-	}, [eligibleMessages, groupBy]);
+	}, [messages, selectedUsers, filteredMonthsSet, groupBy]);
 
-	const chartData = useMemo(() => {
-		return groupedMonths.map((period) => {
-			const msgs = byPeriod.get(period) ?? [];
-			const entry: Record<string, number | string> = { period };
-			for (const tag of tags) {
-				const lowerTexts = msgs.map((m) => extractText(m).toLowerCase());
-				entry[tag] = lowerTexts.filter((t) => matchesTag(t, tag)).length;
-			}
-			return entry;
-		});
-	}, [groupedMonths, byPeriod, tags]);
+	const chartData = useMemo(
+		() =>
+			groupedMonths.map((period) => {
+				const msgs = byPeriod.get(period) ?? [];
+				const entry: Record<string, number | string> = { period };
+				for (const tag of tags) {
+					const lowerTexts = msgs.map((m) => extractText(m).toLowerCase());
+					entry[tag] = lowerTexts.filter((t) => matchesTag(t, tag)).length;
+				}
+				return entry;
+			}),
+		[groupedMonths, byPeriod, tags],
+	);
 
-	const chartHeight = 320;
+	if (tags.length === 0) {
+		return (
+			<p className="text-gray-500 text-sm text-center py-16">
+				Add a keyword above to see usage over time.
+			</p>
+		);
+	}
 
 	return (
-		<div className={`bg-gray-900 rounded-xl p-6 ${expanded ? "h-full flex flex-col" : ""}`}>
-			<h2 className="text-lg font-semibold text-white mb-4">Keyword Usage Over Time</h2>
-
-			{/* Input row */}
-			<div className="flex items-center gap-2 mb-3">
-				<input
-					type="text"
-					value={inputValue}
-					onChange={(e) => setInputValue(e.target.value)}
-					onKeyDown={handleKeyDown}
-					placeholder="Add keyword… use + for AND, , for OR (press Enter)"
-					className="flex-1 bg-gray-800 border border-gray-700 text-gray-200 text-sm rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500 placeholder-gray-500"
-				/>
-				<button
-					onClick={addTag}
-					className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm rounded-lg transition-colors"
-				>
-					Add
-				</button>
-			</div>
-
-			{/* Tag chips */}
-			{tags.length > 0 && (
-				<div className="flex flex-wrap gap-2 mb-4">
+		<div
+			className={expanded ? "flex-1 min-h-0" : ""}
+			style={{ height: expanded ? "100%" : 280 }}
+		>
+			<ResponsiveContainer width="100%" height="100%">
+				<LineChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
+					<CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+					<XAxis
+						dataKey="period"
+						tick={{ fill: "#9ca3af", fontSize: 11 }}
+						axisLine={{ stroke: "#4b5563" }}
+						tickLine={false}
+					/>
+					<YAxis
+						tick={{ fill: "#9ca3af", fontSize: 11 }}
+						axisLine={false}
+						tickLine={false}
+						allowDecimals={false}
+					/>
+					<Tooltip content={<KeywordTooltip />} />
+					<Legend
+						formatter={(value) => (
+							<span style={{ color: "#d1d5db", fontSize: 12 }}>{value}</span>
+						)}
+					/>
 					{tags.map((tag, i) => (
-						<span
+						<Line
 							key={tag}
-							className="flex items-center gap-1.5 px-3 py-1 bg-gray-700 text-white text-sm rounded-lg"
-						>
-							<span
-								className="w-2 h-2 rounded-full flex-shrink-0"
-								style={{ backgroundColor: COLORS[i % COLORS.length] }}
-							/>
-							{tag}
-							<button
-								onClick={() => removeTag(tag)}
-								className="text-gray-400 hover:text-white ml-1 leading-none"
-								aria-label={`Remove ${tag}`}
-							>
-								×
-							</button>
-						</span>
+							type="monotone"
+							dataKey={tag}
+							name={tag}
+							stroke={KEYWORD_COLORS[i % KEYWORD_COLORS.length]}
+							strokeWidth={2}
+							dot={false}
+							activeDot={{ r: 4 }}
+						/>
 					))}
-				</div>
-			)}
-
-			{/* Chart or empty state */}
-			{tags.length === 0 ? (
-				<p className="text-gray-500 text-sm text-center py-16">
-					Add a keyword above to see usage over time.
-				</p>
-			) : (
-				<div
-					className={expanded ? "flex-1 min-h-0" : ""}
-					style={{ height: expanded ? "100%" : chartHeight }}
-				>
-					<ResponsiveContainer width="100%" height="100%">
-						<LineChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
-							<CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-							<XAxis
-								dataKey="period"
-								tick={{ fill: "#9ca3af", fontSize: 11 }}
-								axisLine={{ stroke: "#4b5563" }}
-								tickLine={false}
-							/>
-							<YAxis
-								tick={{ fill: "#9ca3af", fontSize: 11 }}
-								axisLine={false}
-								tickLine={false}
-								allowDecimals={false}
-							/>
-							<Tooltip content={<KeywordTooltip />} />
-							<Legend
-								formatter={(value) => (
-									<span style={{ color: "#d1d5db", fontSize: 12 }}>{value}</span>
-								)}
-							/>
-							{tags.map((tag, i) => (
-								<Line
-									key={tag}
-									type="monotone"
-									dataKey={tag}
-									name={tag}
-									stroke={COLORS[i % COLORS.length]}
-									strokeWidth={2}
-									dot={false}
-									activeDot={{ r: 4 }}
-								/>
-							))}
-						</LineChart>
-					</ResponsiveContainer>
-				</div>
-			)}
+				</LineChart>
+			</ResponsiveContainer>
 		</div>
 	);
 }

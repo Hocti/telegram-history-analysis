@@ -8,7 +8,7 @@ import { ReplyNetworkGraph } from "./charts/ReplyNetworkGraph";
 import { UserActivityChart } from "./charts/UserActivityChart";
 import { LongSpeechChart } from "./charts/LongSpeechChart";
 import { MessageSearchSection } from "./MessageSearchSection";
-import { KeywordChart } from "./charts/KeywordChart";
+import { KeywordSection } from "./KeywordSection";
 
 const COLORS = [
 	"#60a5fa",
@@ -106,6 +106,7 @@ export function Dashboard({ data, onReset, onMerge }: Props) {
 	const mergeRef = useRef<HTMLInputElement>(null);
 	const [mergeError, setMergeError] = useState<string | null>(null);
 	const [mergeLoading, setMergeLoading] = useState(false);
+	const [mergeCount, setMergeCount] = useState(0);
 
 	// ── Filters ──────────────────────────────────────────────────────────────
 	const [selectedUsers, setSelectedUsers] = useState<Set<string>>(
@@ -113,6 +114,7 @@ export function Dashboard({ data, onReset, onMerge }: Props) {
 	);
 	const [dateRange, setDateRange] = useState<{ start: string; end: string } | null>(null);
 	const [groupBy, setGroupBy] = useState<GroupBy>("month");
+
 
 	useEffect(() => {
 		setSelectedUsers(new Set(stats.users.keys()));
@@ -131,12 +133,24 @@ export function Dashboard({ data, onReset, onMerge }: Props) {
 				throw new Error("Invalid file: missing messages array");
 			}
 			onMerge(raw.messages as TelegramMessage[]);
+			setMergeCount((c) => c + 1);
 		} catch (e) {
 			setMergeError(e instanceof Error ? e.message : "Failed to parse file");
 		} finally {
 			setMergeLoading(false);
 			if (mergeRef.current) mergeRef.current.value = "";
 		}
+	}
+
+	function downloadMerged() {
+		const json = JSON.stringify(data, null, 2);
+		const blob = new Blob([json], { type: "application/json" });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement("a");
+		a.href = url;
+		a.download = `${data.name ?? "merged"}.json`;
+		a.click();
+		URL.revokeObjectURL(url);
 	}
 
 	// ── User totals (sorted desc, insertion-order index for chart colors) ────
@@ -335,6 +349,14 @@ export function Dashboard({ data, onReset, onMerge }: Props) {
 					>
 						{mergeLoading ? "Merging…" : mergeError ? "Merge failed" : "Merge file"}
 					</button>
+					{mergeCount > 0 && (
+						<button
+							onClick={downloadMerged}
+							className="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors text-white"
+						>
+							Download merged
+						</button>
+					)}
 					<button
 						onClick={onReset}
 						className="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm transition-colors"
@@ -530,12 +552,14 @@ export function Dashboard({ data, onReset, onMerge }: Props) {
 
 				<ExpandableSection>
 					{(expanded) => (
-						<KeywordChart
+						<KeywordSection
 							messages={data.messages}
 							selectedUsers={selectedUsers}
 							filteredMonths={filteredMonths}
+							filteredMonthsSet={filteredMonthsSet}
 							groupedMonths={groupedMonths}
 							groupBy={groupBy}
+							users={stats.users}
 							expanded={expanded}
 						/>
 					)}
