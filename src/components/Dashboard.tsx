@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TelegramExport, TelegramMessage } from "../types";
 import { analyzeExport } from "../utils/analyzeData";
+import { type GroupBy, groupKey } from "../utils/groupBy";
 import { MessageCountChart } from "./charts/MessageCountChart";
 import { ReplyMatrix } from "./charts/ReplyMatrix";
 import { ReplyNetworkGraph } from "./charts/ReplyNetworkGraph";
@@ -20,8 +21,6 @@ const COLORS = [
 	"#e879f9",
 ];
 
-type GroupBy = "month" | "quarter" | "year" | "all";
-
 interface Props {
 	data: TelegramExport;
 	onReset: () => void;
@@ -31,15 +30,6 @@ interface Props {
 // ── Aggregation helpers ──────────────────────────────────────────────────────
 
 type MonthlyEntry = { month: string; [key: string]: number | string };
-
-function groupKey(month: string, by: GroupBy): string {
-	if (by === "all") return "All";
-	const [year, m] = month.split("-");
-	if (by === "year") return year;
-	// quarter
-	const q = Math.ceil(parseInt(m) / 3);
-	return `${year} Q${q}`;
-}
 
 function aggregateEntries(data: MonthlyEntry[], by: GroupBy): MonthlyEntry[] {
 	if (by === "month") return data;
