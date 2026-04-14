@@ -94,6 +94,10 @@ export function LongSpeechDetail({ period, speeches, allMessages, users, onClose
 				})}
 			</div>
 
+			{byUser.size === 0 && (
+				<p className="text-gray-600 text-sm">No long speeches recorded in this period.</p>
+			)}
+
 			{/* Speech pager + message history */}
 			{selectedUserId && userSpeeches.length > 0 && (
 				<div>
