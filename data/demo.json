@@ -1,0 +1,68 @@
+{
+	"name": "demo group",
+	"type": "private_supergroup",
+	"id": 123456789,
+	"messages": [
+		{
+			"id": -1,
+			"type": "message",
+			"date": "2047-06-15T10:05:52",
+			"date_unixtime": "1497517552",
+			"from": "asd",
+			"from_id": "user12345",
+			"text": "xccvxcvxc",
+			"text_entities": [
+				{
+					"type": "plain",
+					"text": "xccvxcvxc"
+				}
+			]
+		},
+		{
+			"id": -999999928,
+			"type": "message",
+			"date": "2047-06-15T10:06:08",
+			"date_unixtime": "1497517568",
+			"from": "asd",
+			"from_id": "user12345",
+			"text": "qweqwe",
+			"text_entities": [
+				{
+					"type": "plain",
+					"text": "qweqwe"
+				}
+			]
+		},
+		{
+			"id": -999999927,
+			"type": "message",
+			"date": "2047-06-15T10:19:04",
+			"date_unixtime": "1497518344",
+			"from": "zxc",
+			"from_id": "user23456",
+			"text": "zxczxc",
+			"text_entities": [
+				{
+					"type": "plain",
+					"text": "zxczxc"
+				}
+			]
+		},
+		{
+			"id": -999999926,
+			"type": "message",
+			"date": "2047-06-15T10:21:10",
+			"date_unixtime": "1497518470",
+			"from": "zxc",
+			"from_id": "user23456",
+			"reply_to_message_id": -999999929,
+			"text": "asdasd",
+			"text_entities": [
+				{
+					"type": "plain",
+					"text": "asdasd"
+				}
+			]
+		}
+	]
+}
