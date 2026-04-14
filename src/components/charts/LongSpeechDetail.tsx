@@ -17,7 +17,7 @@ export function LongSpeechDetail({ period, speeches, allMessages, users, onClose
 	useEffect(() => {
 		setSpeechIdx(0);
 		setSelectedUserId(null);
-	}, [speeches]);
+	}, [period]);
 
 	// Group speeches by userId
 	const byUser = useMemo(() => {
