@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import type { TelegramMessage } from "../types";
 import { extractText, getMonth } from "../utils/parseMessages";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 25;
 
 interface Props {
 	messages: TelegramMessage[];
@@ -69,8 +69,12 @@ export function MessageSearchSection({ messages, selectedUsers, filteredMonthsSe
 						<table className="w-full text-sm">
 							<thead>
 								<tr className="text-gray-400 text-xs uppercase text-left">
-									<th className="pb-2 pr-4 whitespace-nowrap font-medium">Datetime</th>
-									<th className="pb-2 pr-4 whitespace-nowrap font-medium">Author</th>
+									<th className="pb-2 pr-4 whitespace-nowrap font-medium">
+										Datetime
+									</th>
+									<th className="pb-2 pr-4 whitespace-nowrap font-medium">
+										Author
+									</th>
 									<th className="pb-2 font-medium">Message</th>
 								</tr>
 							</thead>

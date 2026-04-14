@@ -44,6 +44,18 @@ export interface LongSpeechEntry {
 	[userId: string]: number | string;
 }
 
+export interface SpeechSegment {
+	userId: string;
+	userName: string;
+	month: string;
+	totalChars: number;
+	messageCount: number;
+	startMsgId: number;
+	endMsgId: number;
+	startTimestamp: number; // ms epoch
+	endTimestamp: number;   // ms epoch
+}
+
 export interface ProcessedData {
 	users: Map<string, string>; // userId -> userName
 	monthlyMessageCounts: MonthlyUserCount[];
@@ -51,6 +63,7 @@ export interface ProcessedData {
 	// month -> fromUserId -> toUserId -> count
 	monthlyReplyMatrix: Map<string, Map<string, Map<string, number>>>;
 	longSpeechByMonth: LongSpeechEntry[];
+	longSpeeches: SpeechSegment[];
 	firstMessageMonth: Map<string, string>; // userId -> first month active
 	allMonths: string[];
 }
