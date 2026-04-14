@@ -29,7 +29,7 @@ export function parseTelegramExport(raw: unknown): TelegramExport {
 export const LONG_SPEECH_CHAR_THRESHOLD = 250;
 const SILENCE_MS = 30 * 60 * 1000;
 
-function getTimestamp(msg: TelegramMessage): number {
+export function getTimestamp(msg: TelegramMessage): number {
 	if (msg.date_unixtime) return parseInt(msg.date_unixtime) * 1000;
 	return new Date(msg.date).getTime();
 }

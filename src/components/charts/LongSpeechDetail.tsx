@@ -1,6 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import type { SpeechSegment, TelegramMessage } from "../../types";
-import { extractText } from "../../utils/parseMessages";
+import { extractText, getTimestamp } from "../../utils/parseMessages";
 
 interface Props {
 	period: string;
@@ -10,15 +10,14 @@ interface Props {
 	onClose: () => void;
 }
 
-function getMsgTimestamp(m: TelegramMessage): number {
-	return m.date_unixtime
-		? parseInt(m.date_unixtime) * 1000
-		: new Date(m.date).getTime();
-}
-
 export function LongSpeechDetail({ period, speeches, allMessages, users, onClose }: Props) {
 	const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 	const [speechIdx, setSpeechIdx] = useState(0);
+
+	useEffect(() => {
+		setSpeechIdx(0);
+		setSelectedUserId(null);
+	}, [speeches]);
 
 	// Group speeches by userId
 	const byUser = useMemo(() => {
@@ -54,7 +53,7 @@ export function LongSpeechDetail({ period, speeches, allMessages, users, onClose
 		if (!speech) return [];
 		return allMessages.filter((m) => {
 			if (m.type !== "message") return false;
-			const ts = getMsgTimestamp(m);
+			const ts = getTimestamp(m);
 			return ts >= speech.startTimestamp && ts <= speech.endTimestamp;
 		});
 	}, [speech, allMessages]);
@@ -128,8 +127,8 @@ export function LongSpeechDetail({ period, speeches, allMessages, users, onClose
 					{/* Messages */}
 					<div className="space-y-1 max-h-96 overflow-y-auto pr-1">
 						{rangeMessages.map((m) => {
-							const isspeaker = m.from_id === selectedUserId;
-							const ts = getMsgTimestamp(m);
+							const isSpeaker = m.from_id === selectedUserId;
+							const ts = getTimestamp(m);
 							const time = new Date(ts).toLocaleTimeString([], {
 								hour: "2-digit",
 								minute: "2-digit",
@@ -139,12 +138,12 @@ export function LongSpeechDetail({ period, speeches, allMessages, users, onClose
 								<div
 									key={m.id}
 									className={`px-3 py-1.5 rounded text-sm ${
-										isspeaker ? "bg-blue-900/40" : "bg-gray-800/60"
+										isSpeaker ? "bg-blue-900/40" : "bg-gray-800/60"
 									}`}
 								>
 									<span
 										className={`font-semibold mr-2 ${
-											isspeaker ? "text-blue-300" : "text-gray-400"
+											isSpeaker ? "text-blue-300" : "text-gray-400"
 										}`}
 									>
 										{m.from ?? "Unknown"}
