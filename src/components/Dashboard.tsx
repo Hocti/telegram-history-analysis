@@ -245,6 +245,14 @@ export function Dashboard({ data, onReset, onMerge }: Props) {
 		[stats.longSpeechByMonth, filteredMonthsSet, dateRange],
 	);
 
+	const filteredSpeeches = useMemo(
+		() =>
+			dateRange
+				? stats.longSpeeches.filter((s) => filteredMonthsSet.has(s.month))
+				: stats.longSpeeches,
+		[stats.longSpeeches, filteredMonthsSet, dateRange],
+	);
+
 	// Aggregate over filtered months for the "all time" reply matrix view
 	const filteredReplyMatrix = useMemo(() => {
 		if (!dateRange) return stats.replyMatrix;
@@ -539,6 +547,9 @@ export function Dashboard({ data, onReset, onMerge }: Props) {
 							users={stats.users}
 							hiddenUsers={hiddenUsers}
 							expanded={expanded}
+							speeches={filteredSpeeches}
+							allMessages={data.messages}
+							groupBy={groupBy}
 						/>
 					)}
 				</ExpandableSection>
