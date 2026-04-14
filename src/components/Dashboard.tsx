@@ -7,6 +7,8 @@ import { ReplyMatrix } from "./charts/ReplyMatrix";
 import { ReplyNetworkGraph } from "./charts/ReplyNetworkGraph";
 import { UserActivityChart } from "./charts/UserActivityChart";
 import { LongSpeechChart } from "./charts/LongSpeechChart";
+import { MessageSearchSection } from "./MessageSearchSection";
+import { KeywordChart } from "./charts/KeywordChart";
 
 const COLORS = [
 	"#60a5fa",
@@ -514,6 +516,26 @@ export function Dashboard({ data, onReset, onMerge }: Props) {
 							data={groupedLongSpeech}
 							users={stats.users}
 							hiddenUsers={hiddenUsers}
+							expanded={expanded}
+						/>
+					)}
+				</ExpandableSection>
+
+				<MessageSearchSection
+					messages={data.messages}
+					selectedUsers={selectedUsers}
+					filteredMonthsSet={filteredMonthsSet}
+					users={stats.users}
+				/>
+
+				<ExpandableSection>
+					{(expanded) => (
+						<KeywordChart
+							messages={data.messages}
+							selectedUsers={selectedUsers}
+							filteredMonths={filteredMonths}
+							groupedMonths={groupedMonths}
+							groupBy={groupBy}
 							expanded={expanded}
 						/>
 					)}
