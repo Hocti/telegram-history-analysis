@@ -155,7 +155,7 @@ export function LongSpeechDetail({ period, speeches, allMessages, users, onClose
 									<span className="text-gray-500 text-xs mr-2 font-mono">
 										{time}
 									</span>
-									<span className="text-gray-200">{text}</span>
+									<span className="text-gray-200">{text.split("\n").map((line, i, a) => <span key={i}>{line}{i < a.length - 1 && <br />}</span>)}</span>
 								</div>
 							);
 						})}

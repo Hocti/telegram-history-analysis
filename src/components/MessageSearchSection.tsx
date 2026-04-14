@@ -88,7 +88,7 @@ export function MessageSearchSection({ messages, selectedUsers, filteredMonthsSe
 											{users.get(m.from_id!) ?? m.from ?? m.from_id}
 										</td>
 										<td className="py-2 text-gray-200 break-words align-top">
-											{extractText(m)}
+											{extractText(m).split("\n").map((line, i, a) => <span key={i}>{line}{i < a.length - 1 && <br />}</span>)}
 										</td>
 									</tr>
 								))}
