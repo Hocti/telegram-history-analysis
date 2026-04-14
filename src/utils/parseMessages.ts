@@ -1,4 +1,4 @@
-import type { TelegramExport, TelegramMessage } from "../types";
+import type { TelegramExport, TelegramMessage, SpeechSegment } from "../types";
 
 export function extractText(msg: TelegramMessage): string {
 	if (typeof msg.text === "string") return msg.text;
@@ -28,14 +28,6 @@ export function parseTelegramExport(raw: unknown): TelegramExport {
 // in that same time window.
 export const LONG_SPEECH_CHAR_THRESHOLD = 250;
 const SILENCE_MS = 30 * 60 * 1000;
-
-interface SpeechSegment {
-	userId: string;
-	userName: string;
-	month: string;
-	totalChars: number;
-	messageCount: number;
-}
 
 function getTimestamp(msg: TelegramMessage): number {
 	if (msg.date_unixtime) return parseInt(msg.date_unixtime) * 1000;
@@ -123,6 +115,10 @@ export function detectLongSpeeches(messages: TelegramMessage[]): SpeechSegment[]
 					month: getMonth(validMsgs[firstIdx]!.date),
 					totalChars: userChars,
 					messageCount: epLen,
+					startMsgId: validMsgs[firstIdx]!.id,
+					endMsgId: validMsgs[lastIdx]!.id,
+					startTimestamp: msgTs[firstIdx]!,
+					endTimestamp: msgTs[lastIdx]!,
 				});
 			}
 		}
